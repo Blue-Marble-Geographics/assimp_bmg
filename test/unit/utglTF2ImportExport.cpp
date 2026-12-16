@@ -727,6 +727,51 @@ TEST_F(utglTF2ImportExport, export_normalized_normals) {
     }
 }
 
+TEST_F(utglTF2ImportExport, export_vertex_colors_roundtrip) {
+    const unsigned int numVerts = 64;
+
+    aiScene scene;
+    scene.mNumMaterials = 1;
+    scene.mMaterials = new aiMaterial *[1] { new aiMaterial() };
+    scene.mNumMeshes = 1;
+    scene.mMeshes = new aiMesh *[1] { new aiMesh() };
+    scene.mRootNode = new aiNode();
+    scene.mRootNode->mNumMeshes = 1;
+    scene.mRootNode->mMeshes = new unsigned int[1] { 0 };
+
+    aiMesh *mesh = scene.mMeshes[0];
+    mesh->mPrimitiveTypes = aiPrimitiveType_POINT;
+    mesh->mNumVertices = numVerts;
+    mesh->mVertices = new aiVector3D[numVerts];
+    mesh->mColors[0] = new aiColor4D[numVerts];
+    mesh->mNumFaces = numVerts;
+    mesh->mFaces = new aiFace[numVerts];
+    for (unsigned int i = 0; i < numVerts; ++i) {
+        mesh->mVertices[i] = aiVector3D(ai_real(i), ai_real(2 * i), ai_real(3 * i));
+        mesh->mColors[0][i] = aiColor4D(i / 256.0f, 0.5f, 1.0f - i / 256.0f, 1.0f);
+        mesh->mFaces[i].mNumIndices = 1;
+        mesh->mFaces[i].mIndices = new unsigned int[1] { i };
+    }
+
+    Assimp::Exporter exporter;
+    const aiExportDataBlob *blob = exporter.ExportToBlob(&scene, "glb2");
+    ASSERT_NE(blob, nullptr);
+
+    Assimp::Importer importer;
+    const aiScene *imported = importer.ReadFileFromMemory(blob->data, blob->size, 0, "glb");
+    ASSERT_NE(imported, nullptr);
+    ASSERT_EQ(imported->mNumMeshes, 1u);
+    const aiMesh *out = imported->mMeshes[0];
+    ASSERT_EQ(out->mNumVertices, numVerts);
+    ASSERT_NE(out->mColors[0], nullptr);
+    for (unsigned int i = 0; i < numVerts; ++i) {
+        EXPECT_FLOAT_EQ(out->mColors[0][i].r, mesh->mColors[0][i].r) << "vertex " << i;
+        EXPECT_FLOAT_EQ(out->mColors[0][i].g, mesh->mColors[0][i].g) << "vertex " << i;
+        EXPECT_FLOAT_EQ(out->mColors[0][i].b, mesh->mColors[0][i].b) << "vertex " << i;
+        EXPECT_FLOAT_EQ(out->mColors[0][i].a, mesh->mColors[0][i].a) << "vertex " << i;
+    }
+}
+
 #endif // ASSIMP_BUILD_NO_EXPORT
 
 TEST_F(utglTF2ImportExport, sceneMetadata) {
