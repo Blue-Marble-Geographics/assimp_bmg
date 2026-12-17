@@ -312,7 +312,7 @@ inline size_t NZDiff(ComponentType compType, void *data, void *dataBase, size_t 
 
 #ifdef ASSIMP_DOUBLE_PRECISION
 // glTF spec mandates float32 for vertex attributes. When built with double
-// precision, mesh attributes (aiVector3D, aiColor4D) and animation sampler
+// precision, mesh attributes (aiVector3D) and animation sampler
 // data (std::vector<ai_real>) contain 8-byte doubles that must be narrowed
 // to 4-byte floats before writing to the glTF binary buffer.
 //
@@ -1322,14 +1322,8 @@ void glTF2Exporter::ExportMeshes() {
 
         /*************** Vertex colors ****************/
         for (unsigned int indexColorChannel = 0; indexColorChannel < aim->GetNumColorChannels(); ++indexColorChannel) {
-#ifdef ASSIMP_DOUBLE_PRECISION
-            auto floatColors = ConvertAiRealToFloat(aim->mColors[indexColorChannel], aim->mNumVertices * 4);
-            Ref<Accessor> c = ExportData(*mAsset, meshId, b, aim->mNumVertices, floatColors.data(),
-                    AttribType::VEC4, AttribType::VEC4, ComponentType_FLOAT, BufferViewTarget_ARRAY_BUFFER);
-#else
             Ref<Accessor> c = ExportData(*mAsset, meshId, b, aim->mNumVertices, aim->mColors[indexColorChannel],
                     AttribType::VEC4, AttribType::VEC4, ComponentType_FLOAT, BufferViewTarget_ARRAY_BUFFER);
-#endif
             if (c) {
                 p.attributes.color.push_back(c);
             }
